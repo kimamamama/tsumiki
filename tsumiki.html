@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>つみきをつもう｜気ままママ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0}
+body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic",sans-serif;background:linear-gradient(160deg,#fff2f8,#eaf6ff 60%,#f1ffee);color:#6b5a78;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px calc(env(safe-area-inset-bottom) + 8px)}
+header{display:flex;align-items:center;gap:8px;padding:8px 0}
+h1{font-size:18px;margin:0;flex:1;text-align:center}
+#back{width:44px}
+#cv{flex:1;min-height:0;width:100%;touch-action:none;border-radius:22px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 2px #fff,0 4px 14px #d9c9ee55}
+#msg{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 62px);text-align:center;font-size:20px;font-weight:700;pointer-events:none;color:#a56fc9;text-shadow:0 0 6px #fff,0 0 6px #fff}
+button{font:inherit;color:#6b5a78;border:0;border-radius:16px;padding:10px 12px;background:#fff;box-shadow:0 3px 0 #e3d6ef;cursor:pointer;min-height:44px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #e3d6ef}
+button.on{background:#ffe0ef;box-shadow:0 3px 0 #f5b9d6}
+button:disabled{opacity:.4}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:7px}
+.row button{flex:1;min-width:0;padding:8px 4px;font-size:14px}
+.big{font-size:16px!important;font-weight:700;padding:12px 6px!important}
+.big.a{background:#ffd9e8;box-shadow:0 3px 0 #f5b3cf}
+.big.b{background:#d6ecff;box-shadow:0 3px 0 #a9cff0}
+.sw{flex:0 0 34px!important;height:34px;min-height:34px!important;border-radius:50%!important;padding:0!important;border:3px solid #fff!important}
+.sw.on{outline:3px solid #8a6fb0}
+#quizP,#doneP{display:none;text-align:center}
+#q{font-size:17px;font-weight:700;margin:8px 0 4px}
+#disp{display:inline-block;min-width:130px;font-size:34px;font-weight:700;background:#fff;border-radius:16px;padding:2px 18px;margin:2px 0 6px;box-shadow:inset 0 0 0 3px #e9dcf7}
+#disp.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#pad button{font-size:20px;font-weight:700;padding:8px 0}
+#doneT{font-size:20px;font-weight:700;margin:10px 0 2px}
+.overlay{position:fixed;inset:0;background:linear-gradient(160deg,#fff2f8,#eaf6ff 60%,#f1ffee);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;padding:20px;text-align:center}
+.overlay h2{font-size:28px;margin:0}
+.overlay button{width:240px;font-size:22px;font-weight:700;padding:16px}
+.cf{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall 2.4s linear forwards;z-index:20}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><button id="back" title="もどる">◀</button><h1>🧱 つみきをつもう</h1><span style="width:44px"></span></header>
+  <canvas id="cv"></canvas>
+  <div id="msg"></div>
+  <div class="row" id="views">
+    <button data-v="front">まえ</button><button data-v="right">みぎ</button><button data-v="left">ひだり</button><button data-v="back">うしろ</button><button data-v="top">うえ</button>
+  </div>
+  <div id="buildP">
+    <div class="row" id="tools">
+      <button id="tAdd" class="on">🧱 つむ</button><button id="tDel">🧹 けす</button><button id="tClr">🗑 ぜんぶけす</button>
+    </div>
+    <div class="row" id="cols"></div>
+    <div class="row">
+      <button class="big a" id="fin">かんせい！</button>
+      <button class="big b" id="finQ">かんせい！<br>なんこあるかな？</button>
+    </div>
+  </div>
+  <div id="quizP">
+    <div id="q">つみきは なんこ あるかな？</div>
+    <div><span id="disp">？</span> こ</div>
+    <div id="pad"></div>
+    <div class="row"><button id="bk">けす</button><button class="big a" id="ans">こたえる</button></div>
+  </div>
+  <div id="doneP">
+    <div id="doneT"></div>
+    <div class="row">
+      <button class="big a" id="again">あたらしくつくる</button>
+      <button class="big b" id="cont">つづきをつくる</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="start">
+  <h2>🧱 つみきをつもう</h2>
+  <div style="font-size:16px">マスをえらんでね</div>
+  <button id="s4" style="background:#ffd9e8;box-shadow:0 4px 0 #f5b3cf">4 × 4</button>
+  <button id="s6" style="background:#d6ecff;box-shadow:0 4px 0 #a9cff0">6 × 6</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const HUES=[348,22,46,128,172,208,262,310];
+const MAXTOTAL=99;
+let N=4,MAXH=4,heights=[],colors=[],mode='build',tool='add',pickHue=null;
+let yaw=.55,pitch=.6,tYaw=null,tPitch=0,spin=null,hits=[],W=0,H=0,U=40;
+
+function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);W=r.width;H=r.height;U=Math.min(W*.9/(N*1.42),H*.9/(N*1.42+.4))}
+addEventListener('resize',resize);
+
+function reset(){heights=[];colors=[];for(let i=0;i<N;i++){heights.push(Array(N).fill(0));colors.push(Array.from({length:N},()=>[]))}}
+function total(){return heights.flat().reduce((a,b)=>a+b,0)}
+
+function P(x,y,z){
+  x-=N/2;z-=N/2;y-=MAXH*.3;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const x1=x*cy+z*sy,z1=-x*sy+z*cy;
+  return[W/2+x1*U,H/2+(z1*sp-y*cp)*U,y*sp+z1*cp];
+}
+// faces: normal, corners, shade
+function boxFaces(x,y,z,dx,dy,dz,skipTop){
+  const f=[];
+  if(!skipTop)f.push({n:[0,1,0],c:[[x,y+dy,z],[x+dx,y+dy,z],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]],l:84});
+  f.push({n:[0,0,1],c:[[x,y,z+dz],[x+dx,y,z+dz],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]],l:72});
+  f.push({n:[0,0,-1],c:[[x,y,z],[x+dx,y,z],[x+dx,y+dy,z],[x,y+dy,z]],l:62});
+  f.push({n:[1,0,0],c:[[x+dx,y,z],[x+dx,y,z+dz],[x+dx,y+dy,z+dz],[x+dx,y+dy,z]],l:66});
+  f.push({n:[-1,0,0],c:[[x,y,z],[x,y,z+dz],[x,y+dy,z+dz],[x,y+dy,z]],l:57});
+  return f;
+}
+function visible(n){
+  const cy=Math.cos(yaw),sy=Math.sin(yaw);
+  return n[1]*Math.sin(pitch)+(-n[0]*sy+n[2]*cy)*Math.cos(pitch)>.001;
+}
+function poly(pts,fill,stroke){
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke||'rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.stroke();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);hits=[];
+  // floor slab
+  for(const f of boxFaces(0,-.3,0,N,.3,N,true))if(visible(f.n))poly(f.c.map(c=>P(...c)),`hsl(300,45%,${f.l+8}%)`);
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const pts=[[i,0,j],[i+1,0,j],[i+1,0,j+1],[i,0,j+1]].map(c=>P(...c));
+    if(sinP()>.001){poly(pts,(i+j)%2?'#e6f4ff':'#fff0f7','rgba(190,170,215,.6)');}
+    hits.push({pts,i,j,floor:true});
+  }
+  // cubes
+  const cubes=[];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<heights[i][j];k++)cubes.push({i,j,k,h:colors[i][j][k],d:P(i+.5,k+.5,j+.5)[2]});
+  cubes.sort((a,b)=>a.d-b.d);
+  for(const c of cubes)for(const f of boxFaces(c.i,c.k,c.j,1,1,1)){
+    if(!visible(f.n))continue;
+    const pts=f.c.map(p=>P(...p));
+    poly(pts,`hsl(${c.h},68%,${f.l-6}%)`,'rgba(255,255,255,.8)');
+    hits.push({pts,i:c.i,j:c.j,floor:false});
+  }
+}
+function sinP(){return Math.sin(pitch)}
+
+function inPoly(p,x,y){let r=false;for(let a=0,b=p.length-1;a<p.length;b=a++){if((p[a][1]>y)!=(p[b][1]>y)&&x<(p[b][0]-p[a][0])*(y-p[a][1])/(p[b][1]-p[a][1])+p[a][0])r=!r}return r}
+
+function toast(t,ms=1600){$('msg').textContent=t;if(ms)setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},ms)}
+
+// pointer
+let down=null;
+cv.addEventListener('pointerdown',e=>{if(spin)return;down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{
+  if(!down)return;
+  const dx=e.clientX-down.lx,dy=e.clientY-down.ly;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down.moved=true;
+  if(down.moved){tYaw=null;yaw+=dx*.011;pitch=Math.max(0,Math.min(Math.PI/2,pitch+dy*.008))}
+  down.lx=e.clientX;down.ly=e.clientY;
+});
+cv.addEventListener('pointerup',e=>{
+  if(!down)return;const d=down;down=null;
+  if(d.moved||mode!=='build')return;
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  for(let n=hits.length-1;n>=0;n--){
+    const h=hits[n];
+    if(!inPoly(h.pts,x,y))continue;
+    if(tool==='add'){
+      if(heights[h.i][h.j]>=MAXH){toast('これいじょう たかく できないよ');return}
+      if(total()>=MAXTOTAL){toast('つみきは 99こまでだよ');return}
+      heights[h.i][h.j]++;colors[h.i][h.j].push(pickHue===null?HUES[Math.random()*HUES.length|0]:pickHue);
+    }else if(!h.floor&&heights[h.i][h.j]>0){heights[h.i][h.j]--;colors[h.i][h.j].pop()}
+    return;
+  }
+});
+
+// views
+const VIEWS={front:[0,0],right:[-Math.PI/2,0],left:[Math.PI/2,0],back:[Math.PI,0],top:[0,Math.PI/2]};
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{if(spin)return;const v=VIEWS[b.dataset.v];tYaw=v[0];tPitch=v[1]});
+
+function frame(t){
+  if(spin){
+    const p=Math.min(1,(t-spin.t0)/spin.dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    yaw=spin.y0+e*Math.PI*2;pitch+=(.62-pitch)*.1;
+    if(p>=1){const cb=spin.cb;spin=null;cb()}
+  }else if(tYaw!==null){
+    const df=((tYaw-yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+    yaw+=df*.18;pitch+=(tPitch-pitch)*.18;
+    if(Math.abs(df)<.003&&Math.abs(tPitch-pitch)<.003){yaw=tYaw;pitch=tPitch;tYaw=null}
+  }
+  draw();requestAnimationFrame(frame);
+}
+function startSpin(cb){tYaw=null;spin={t0:performance.now(),dur:4200,y0:yaw,cb}}
+
+// modes
+function show(m){
+  mode=m;
+  $('buildP').style.display=m==='build'?'block':'none';
+  $('quizP').style.display=m==='quiz'?'block':'none';
+  $('doneP').style.display=m==='done'?'block':'none';
+  setTimeout(resize,0);
+}
+function lock(on){document.querySelectorAll('button').forEach(b=>b.disabled=on)}
+
+$('fin').onclick=()=>{
+  if(!total()){toast('つみきを つんでね');return}
+  show('spin');lock(true);toast('ぐるっと まわるよ！みてね✨',0);
+  startSpin(()=>{lock(false);toast('',0);$('doneT').textContent='かんせい！✨ すてきだね';show('done');confetti(14)});
+};
+$('finQ').onclick=()=>{
+  if(!total()){toast('つみきを つんでね');return}
+  show('spin');lock(true);toast('ぐるっと まわるよ！かぞえる じゅんび！',0);
+  startSpin(()=>{lock(false);toast('',0);inp='';$('disp').textContent='？';show('quiz');toast('ゆびで まわして かぞえてね',2600)});
+};
+$('again').onclick=()=>{reset();show('build');tYaw=.55;tPitch=.6};
+$('cont').onclick=()=>{show('build')};
+$('tAdd').onclick=()=>{tool='add';$('tAdd').classList.add('on');$('tDel').classList.remove('on')};
+$('tDel').onclick=()=>{tool='del';$('tDel').classList.add('on');$('tAdd').classList.remove('on')};
+$('tClr').onclick=()=>{if(total()&&confirm('ぜんぶ けしていい？'))reset()};
+
+// color picker
+(function(){
+  const row=$('cols');
+  const mk=(bg,h)=>{const b=document.createElement('button');b.className='sw'+(h===null?' on':'');b.style.background=bg;b.onclick=()=>{pickHue=h;row.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on')};row.appendChild(b)};
+  mk('conic-gradient(#ff9ec0,#ffd08a,#fff08a,#9be8a8,#8fd8ff,#c9a8ff,#ff9ec0)',null);
+  HUES.forEach(h=>mk(`hsl(${h},68%,66%)`,h));
+})();
+
+// quiz
+let inp='';
+(function(){
+  const pad=$('pad');
+  for(let d=0;d<10;d++){const b=document.createElement('button');b.textContent=d;b.onclick=()=>{if(inp==='0')inp=String(d);else if(inp.length<2)inp+=d;$('disp').textContent=inp};pad.appendChild(b)}
+})();
+$('bk').onclick=()=>{inp='';$('disp').textContent='？'};
+$('ans').onclick=()=>{
+  if(inp==='')return;
+  if(+inp===total()){$('doneT').textContent=`せいかい！🎉 ぜんぶで ${total()}こ だよ`;show('done');confetti(30)}
+  else{const d=$('disp');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');toast('もういちど かぞえてみてね',1500)}
+};
+function confetti(n){const em=['🌸','⭐','🎈','🍬','💖','✨'];for(let i=0;i<n;i++){const s=document.createElement('span');s.className='cf';s.textContent=em[i%em.length];s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),4000)}}
+
+// start
+function begin(n){N=n;MAXH=n===4?4:5;reset();yaw=.55;pitch=.6;tYaw=null;$('start').style.display='none';show('build');resize()}
+$('s4').onclick=()=>begin(4);
+$('s6').onclick=()=>begin(6);
+$('back').onclick=()=>{if(spin)return;$('start').style.display='flex'};
+reset();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
